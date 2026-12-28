@@ -164,4 +164,9 @@ public class QuizService {
         } while (quizRepository.findByAccessCode(code).isPresent());
         return code;
     }
+
+    public Quiz getQuizById(Long quizId){
+        return quizRepository.findById(quizId)
+                .orElseThrow(() -> new IllegalArgumentException("Kuis tidak ditemukan."));
+    }
 }

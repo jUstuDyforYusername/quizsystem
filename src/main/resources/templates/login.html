@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Masuk - Sistem Quiz</title>
+        <!-- Bootstrap 5 CSS via CDN -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+            body {
+                background: linear-gradient(135deg, #f0f4ff 0%, #e2e8f0 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .auth-card {
+                max-width: 440px;
+                width: 100%;
+                border: none;
+                border-radius: 1rem;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container px-3">
+            <div class="card auth-card mx-auto p-4">
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h3 class="fw-bold text-primary mb-1">
+                            QuizSystem
+                        </h3>
+                        <p class="text-muted mb-0">
+                            Masuk untuk melanjutkan
+                        </p>
+                    </div>
+
+                    <!-- Notifikasi Error (dari login/register gagal atau cooldown) -->
+                    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show small" role="alert">
+                        <span th:text="${error}">
+                            Terjadi kesalahan.
+                        </span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Notifikasi Berhasil Logout -->
+                    <div th:if="${param.logout}" class="alert alert-success small" role="alert">
+                        Anda telah berhasil keluar dari sesi.
+                    </div>
+
+                    <!-- ========================================================= -->
+                    <!-- TAHAP 1: Input Username / Handle (Kondisi Awal)           -->
+                    <!-- ========================================================= -->
+                    <form th:if="${isExistingUser == null}" th:action="@{/auth/check-handle}" method="post">
+                        <div class="mb-3">
+                            <label for="username" class="form-label fw-semibold">
+                                Username / Handle
+                            </label>
+                            <input type="text"
+                                class="form-control form-control-lg"
+                                id="username"
+                                name="username"
+                                placeholder="contoh: @andi_kuis"
+                                required
+                                autofocus>
+                            <div class="form-text">
+                                Gunakan handle unik tanpa spasi. Jika belum terdaftar, akun akan dibuatkan otomatis.
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+                            Lanjutkan
+                        </button>
+                    </form>
+
+                    <!-- ========================================================= -->
+                    <!-- TAHAP 2A: User Sudah Terdaftar -> Minta Access Key        -->
+                    <!-- ========================================================= -->
+                    <form th:if="${isExistingUser == true }" th:action="@{/auth/login}" method="post">
+                        <input type="hidden" name="username" th:value="${username}">
+
+                        <div class="d-flex justify-content-between align-items-center bg-light rounded p-2 px-3 mb-3">
+                            <div>
+                                <span class="text-muted small d-block">
+                                    Masuk sebagai:
+                                </span>
+                                <strong class="text-dark" th:text="${username}">
+                                    @username
+                                </strong>
+                            </div>
+                            <a th:ref="@{/login}" class="btn btn-sm btn-outline-secondary">
+                                Ganti
+                            </a>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="accessKey" class="form-label fw-semibold">
+                                Access Key / PIN
+                            </label>
+                            <input type="password" 
+                                class="form-control form-control-lg" 
+                                id="accessKey" 
+                                name="accessKey"
+                                placeholder="QZ-XXXX-XX"
+                                required autofocus>
+                        </div>
+
+                        <!-- Peringatan Smart CAPTCHA (muncul otomatis setelah gagal >= 4x) -->
+                        <div th:if="${captchaRequired}" class="alert alert-warning small py-2 mb-3">
+                            <strong>
+                                Verifikasi Keamanan:
+                            </strong>
+                            Terdeteksi Terdeteksi beberapa kali percobaan gagal. Pastikan Anda bukan bot sebelum melanjutkan.
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="humanCheck" required>
+                                <label class="form-check-label" for="humanCheck">
+                                    Saya bukan robot (Verifikasi manual)
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+                            Masuk
+                        </button>
+                    </form>
+
+                    <!-- ========================================================= -->
+                    <!-- TAHAP 2B: User Baru -> Form Pendaftaran Instan            -->
+                    <!-- ========================================================= -->
+                    <form th:if="${isExistingUser == false}" th:action="@{/auth/register}" method="post">
+                        <input type="hidden" name="username" th:value="${username}">
+
+                        <div class="alert alert-info small py-2 mb-3">
+                            Handle <strong th:text="${username}">@user</strong> tersedia! Lengkapi profil singkat di bawah untuk mendapatkan <strong>Access Key</strong> Anda.
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="displayName" class="form-label fw-semibold">Nama Tampilan (Opsional)</label>
+                            <input type="text"
+                                class="form-control"
+                                id="displayName"
+                                name="displayName"
+                                placeholder="Nama Anda di papan peringkat"
+                                autofocus>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Pilih Peran Awal</label>
+                            <select class="form-select" name="role">
+                                <option value="ROLE_USER" selected>Peserta Kuis (Mengerjakan Kuis)</option>
+                                <option value="ROLE_MAKER">Pembuat Kuis (Membuat & Mengelola Kuis)</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg fw-semibold">Buat Profil & Dapatkan Kunci</button>
+                            <a th:href="@{/login}" class="btn btn-outline-secondary">Kembali</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bootstrap 5 JS Bundle -->
+         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    </body>
+</html>

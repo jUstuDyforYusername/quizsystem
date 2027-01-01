@@ -74,6 +74,33 @@ public class QuizService {
         questionRepository.delete(question);
     }
 
+    // Mengambil detail atau publikasi kuis, kepemilikannya otomatis divalidasi
+    @Transactional(readOnly = true)
+    public Quiz getQuizForCreator(Long quizId, Long creatorId) {
+        Quiz quiz = getOwnedQuiz(quizId, creatorId);
+        quiz.getQuestions().size(); // Memuat daftar soal agar siap dipakai di view
+        return quiz;
+    }
+
+    // Mengambil kuis berdasarkan ID (umum) sekaligus memuat daftar soalnya
+    @Transactional(readOnly = true)
+    public Quiz getQuizById(Long quizId) {
+        Quiz quiz = quizRepository.findById(quizId)
+                .orElseThrow(() -> new IllegalArgumentException("Kuis tidak ditemukan."));
+        quiz.getQuestions().size(); // Memicu pemuatan daftar soal (lazy loading)
+        return quiz;
+    }
+
+    // Khusus peserta: memastikan kuis sudah berstatus Publik sebelum bisa dikerjakan
+    @Transactional(readOnly = true)
+    public Quiz getPublishedQuizById(Long quizId) {
+        Quiz quiz = getQuizById(quizId);
+        if (!Boolean.TRUE.equals(quiz.getIsPublished())) {
+            throw new IllegalStateException("Kuis ini masih berstatus draf dan belum dipublikasikan.");
+        }
+        return quiz;
+    }
+
     public List<Quiz> getQuizzesByCreator(Long creatorId) {
         return quizRepository.findByCreatorId(creatorId);
     }
@@ -163,10 +190,5 @@ public class QuizService {
             code = sb.toString();
         } while (quizRepository.findByAccessCode(code).isPresent());
         return code;
-    }
-
-    public Quiz getQuizById(Long quizId){
-        return quizRepository.findById(quizId)
-                .orElseThrow(() -> new IllegalArgumentException("Kuis tidak ditemukan."));
     }
 }

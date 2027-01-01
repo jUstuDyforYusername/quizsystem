@@ -50,21 +50,31 @@ public class QuizController {
     }
 
     @GetMapping("/quiz/{id}")
-    public String takeQuiz(@PathVariable Long id, Model model) {
-        Quiz quiz = quizService.getQuizById(id);
-        List<Question> questions = quizService.getQuestionsForParticipant(quiz);
+    public String takeQuiz(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+        try {
+            Quiz quiz = quizService.getPublishedQuizById(id);
+            List<Question> questions = quizService.getQuestionsForParticipant(quiz);
 
-        model.addAttribute("quiz", quiz);
-        model.addAttribute("questions", questions);
-        return "quiz-play"; // Mengarah ke templates/quiz-play.html
+            model.addAttribute("quiz", quiz);
+            model.addAttribute("questions", questions);
+            return "quiz/play"; // Mengarah ke templates/quiz/play.html
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/dashboard";
+        }
     }
-    
+
     @PostMapping("/quiz/{id}/submit")
-    public String submitQuiz (@PathVariable Long id, @RequestParam Map<String, String> allParams, @RequestParam(defaultValue = "0") Long timeTakenSeconds, Principal principal, Model model) {
+    public String submitQuiz(
+            @PathVariable Long id,
+            @RequestParam Map<String, String> allParams,
+            @RequestParam(defaultValue = "0") Long timeTakenSeconds,
+            Principal principal,
+            Model model
+    ) {
         User participant = userService.findByUsername(principal.getName())
                 .orElseThrow(() -> new IllegalArgumentException("User tidak ditemukan."));
 
-        
         Map<Long, String> answers = new HashMap<>();
         for (Map.Entry<String, String> entry : allParams.entrySet()) {
             if (entry.getKey().startsWith("answer_")) {
@@ -75,6 +85,7 @@ public class QuizController {
 
         QuizResult result = quizService.submitAndGradeQuiz(participant, id, answers, timeTakenSeconds);
         model.addAttribute("result", result);
-        return "quiz-result"; // Mengarah ke templates/quiz-result.html
+        model.addAttribute("leaderboard", quizService.getQuizLeaderboard(id));
+        return "quiz/result"; // Mengarah ke templates/quiz/result.html
     }
 }
